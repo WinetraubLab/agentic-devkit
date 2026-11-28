@@ -8,7 +8,7 @@ import os
 import subprocess
 from pathlib import Path
 
-HASH_ALGORITHM = "sha256-policy-scope-configured-root-content-v6"
+HASH_ALGORITHM = "sha256-policy-scope-configured-root-content-v7"
 
 
 def _is_relative_folder(name: object) -> bool:
@@ -50,6 +50,40 @@ def load_policy_scope(root: Path | str) -> tuple[str, ...]:
     return tuple(sorted(scope))
 
 
+
+def _hash_link_target(root: Path, path: Path, digest, active: frozenset[Path]) -> None:
+    """Hash linked, indexed content without leaving the checkout or looping."""
+    try:
+        resolved = path.resolve()
+    except (OSError, RuntimeError) as error:
+        raise ValueError(f"Cannot resolve policy scope link: {path}") from error
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError(f"Policy scope link leaves the repository: {path}")
+    if path.is_symlink():
+        link = os.fsencode(os.readlink(path))
+        digest.update(b"symlink\0" + str(len(link)).encode() + b"\0" + link + b"\0")
+    if not resolved.exists():
+        digest.update(b"missing\0")
+    elif resolved.is_file():
+        content = resolved.read_bytes()
+        digest.update(b"file\0" + str(len(content)).encode() + b"\0" + content + b"\0")
+    elif resolved.is_dir():
+        if resolved in active:
+            raise ValueError(f"Circular policy scope link: {path}")
+        active = active | {resolved}
+        # Run inside the target so shared skills in a submodule use its index.
+        names = subprocess.run(
+            ["git", "--literal-pathspecs", "-C", str(resolved),
+             "ls-files", "--cached", "-z", "--", "."],
+            check=True, capture_output=True,
+        ).stdout.decode("utf-8").split("\0")
+        digest.update(b"directory\0")
+        for name in sorted(filter(None, names), key=lambda name: name.encode("utf-16-be")):
+            child = resolved / name
+            digest.update(name.encode("utf-8") + b"\0")
+            _hash_link_target(root, child, digest, active)
+
+
 def _hash_policy_roots(root: Path | str) -> dict[str, str]:
     root = Path(os.path.abspath(root))
     scope = load_policy_scope(root)
@@ -70,9 +104,13 @@ def _hash_policy_roots(root: Path | str) -> dict[str, str]:
             digest.update(b"resolved-root\0" + target.encode() + b"\0")
         for name in sorted(filter(None, tracked), key=lambda name: name.encode("utf-16-be")):
             path = root / name
+            if path.is_symlink():
+                digest.update(name.encode("utf-8") + b"\0")
+                _hash_link_target(root, path, digest, frozenset())
+                continue
             if not path.exists():
                 continue
-            if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            if not path.resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"Policy hashing does not allow symbolic links: {path}")
             if not path.is_file():
                 continue

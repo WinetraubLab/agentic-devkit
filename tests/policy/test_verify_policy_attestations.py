@@ -186,7 +186,7 @@ class PolicyTests(unittest.TestCase):
 
         Requirement Tested:
         `policy attestation verifier` saves fresh fingerprints when tracked files in the review scope change.
-        An uncommitted change to a tracked data-type file makes its previous fingerprint stale.
+        When a tracked data-type file has an uncommitted change, the verifier replaces its stale fingerprint with a fresh one.
 
         Verification Method: verify public function output
 
@@ -206,6 +206,12 @@ class PolicyTests(unittest.TestCase):
           Explanation: This test saves updated fingerprints after a tracked data-type file changes; the named test hashes tracked files through linked folders.
         - Happy/Failure Path Difference: `test_policy_scope.py::test_detects_retargeted_scope_link`
           Explanation: This test saves updated fingerprints after a tracked data-type file changes; the named test changes the fingerprint when a reviewed link changes targets.
+        - Happy/Failure Path Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test saves refreshed fingerprints after a tracked data-type file changes; the named test detects content changes through an indexed directory link.
+        - Happy/Failure Path Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test saves refreshed fingerprints after a tracked data-type file changes; the named test detects changes to linked contents tracked in a nested repository.
+        - Happy/Failure Path Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test saves refreshed fingerprints during verification after a tracked data-type file changes; the named test detects retargeting a tracked directory symlink despite identical target contents.
         """
         from agentic_devkit.policies.policy_scope import _hash_policy_roots
 

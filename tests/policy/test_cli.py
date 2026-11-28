@@ -35,6 +35,8 @@ class PolicyCliTests(unittest.TestCase):
           Explanation: This test clears completed reviews through the render command; the named test resets reviews after a root is removed.
         - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_clears_data_type_attestations`
           Explanation: This test clears completed reviews through the render command; the named test resets reviews after a tracked data-type file changes.
+        - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_replaces_stale_data_type_digest`
+          Explanation: This test stores the current fingerprint through the render command; the named test refreshes a stale fingerprint during verification after a tracked data-type file changes.
         """
         root = _fixture(self, security_exceptions=["src/example.ts"])
         policy = root / "policy/access/security.md"

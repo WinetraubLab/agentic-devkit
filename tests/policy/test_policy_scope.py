@@ -1,7 +1,7 @@
 """Tests in this file validate `policy scope` located at `src/agentic_devkit/policies/policy_scope.py`.
 `policy scope` is responsible for validating review folders and hashing their indexed files using current working-tree content.
 
-Shared setup: _fixture creates a Git repository with indexed source and data-type files plus configured review folders. _git runs Git in that repository. Tests supply the file changes, links, and scope configurations relevant to their scenarios.
+Shared setup: _fixture creates a Git repository with indexed source and data-type files plus configured review folders. _git runs Git in that repository. The fixture supplies generic repository scaffolding; its initial file contents are not case-specific inputs or expected values. Tests supply all case-specific file changes, links, and scope configurations.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ class PolicyTests(unittest.TestCase):
 
         Requirement Tested:
         `policy scope` ignores new files until they are added to Git.
-        New source files and skill files affect the code fingerprint only after they are staged.
+        Specialized usage: New source and skill files start untracked and later become staged, while an ignored metadata file stays outside the Git index.
 
         Verification Method: verify public function output
 
@@ -41,6 +41,12 @@ class PolicyTests(unittest.TestCase):
           Explanation: This test ignores new files until Git stages them; the named test hashes tracked files through linked folders.
         - Scenario Difference: `test_policy_scope.py::test_detects_retargeted_scope_link`
           Explanation: This test ignores new files until Git stages them; the named test changes the fingerprint when a reviewed link changes targets.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test ignores new files until Git stages them; the named test detects content changes through an indexed directory link.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test ignores new files until Git stages them; the named test detects changes to linked contents tracked in a nested repository.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test ignores files until they enter the Git index; the named test detects retargeting a tracked directory symlink despite identical target contents.
         """
         root = _fixture(self)
         initial = hash_policy_scope(root)
@@ -82,6 +88,12 @@ class ConfiguredScopeTests(unittest.TestCase):
           Explanation: This test includes files after their folder is added to review scope; the named test changes the fingerprint when a reviewed link changes targets.
         - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_replaces_stale_data_type_digest`
           Explanation: This test includes files after their folder is added to review scope; the named test saves updated fingerprints after a tracked data-type file changes.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test includes contents after their folder becomes a review root; the named test detects content changes through an indexed directory link.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test includes contents after their folder becomes a review root; the named test detects changes to linked contents tracked in a nested repository.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test includes file contents after their directory becomes a review root; the named test detects retargeting a tracked directory symlink despite identical target contents.
         """
         root = _fixture(self)
         (root / "app").mkdir()
@@ -107,7 +119,7 @@ class ConfiguredScopeTests(unittest.TestCase):
 
         Requirement Tested:
         `policy scope` detects changes only in folders selected for review.
-        Specialized usage: A project selects app, so changes under src do not affect its code fingerprint.
+        Specialized usage: The project reviews app instead of the fixture’s source and action folders, so changes under src remain outside the selected scope.
 
         Verification Method: verify public function output
 
@@ -125,6 +137,12 @@ class ConfiguredScopeTests(unittest.TestCase):
           Explanation: This test excludes file changes outside configured review folders; the named test changes the fingerprint when a reviewed link changes targets.
         - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_replaces_stale_data_type_digest`
           Explanation: This test excludes file changes outside configured review folders; the named test saves updated fingerprints after a tracked data-type file changes.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test excludes changes outside configured review folders; the named test detects content changes through an indexed directory link.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test excludes changes outside configured review folders; the named test detects changes to linked contents tracked in a nested repository.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test excludes file changes outside the selected review folders; the named test detects retargeting a tracked directory symlink despite identical target contents.
         """
         root = _fixture(self)
         (root / "app").mkdir()
@@ -163,8 +181,11 @@ class ConfiguredScopeTests(unittest.TestCase):
         """Test Path: failure path
 
         Requirement Tested:
-        `policy scope` rejects an invalid review configuration.
-        Examples include broken JSON, repeated folders, missing folders, and paths outside the project.
+        `policy scope` rejects review configurations that violate the required JSON schema or folder-path rules.
+        Malformed JSON, invalid digest lists, duplicate folders, and disallowed folder paths trigger rejection.
+
+        The schema requires a JSON object with a nonempty digests list whose entries name nonempty string root_folder values.
+        Each folder must be unique, exist as a directory, and resolve inside the checkout. Paths must be relative and use forward slashes without empty segments, parent traversal, or .git segments.
 
         Verification Method: verify public function output
 
@@ -174,6 +195,12 @@ class ConfiguredScopeTests(unittest.TestCase):
         Similar Coverage:
         - Scenario Difference: `test_policy_scope.py::test_requires_scope_configuration`
           Explanation: This test rejects malformed scope settings; the named test reports a missing scope file with creation instructions.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_rejects_circular_links`
+          Explanation: This test rejects invalid review-root configuration; the named test rejects an indexed link creating a directory traversal cycle.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_rejects_external_links`
+          Explanation: This test rejects invalid review-root configuration; the named test rejects an indexed link outside the repository.
+        - Scenario Difference: `test_render_policy_documents.py::test_rejects_invalid_policy_fields`
+          Explanation: This test rejects malformed global review-root configuration; the named test rejects invalid per-policy folder selections and exemption lists.
         """
         root = _fixture(self)
         (root / "outside-link").symlink_to(root.parent, target_is_directory=True)
@@ -211,6 +238,12 @@ class ConfiguredScopeTests(unittest.TestCase):
           Explanation: This test hashes tracked files through linked folders; the named test changes the fingerprint when a reviewed link changes targets.
         - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_replaces_stale_data_type_digest`
           Explanation: This test hashes tracked files through linked folders; the named test saves updated fingerprints after a tracked data-type file changes.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test tracks content changes through a linked review root; the named test detects content changes through an indexed directory link.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test tracks content changes through a linked review root; the named test detects changes to linked contents tracked in a nested repository.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test tracks content changes through a linked review root; the named test detects retargeting an indexed directory link between identical contents.
         """
         for folder in ("linked", "linked/data-types"):
             with self.subTest(scope=folder):
@@ -249,6 +282,12 @@ class ConfiguredScopeTests(unittest.TestCase):
           Explanation: This test changes the fingerprint when a reviewed link changes targets; the named test hashes tracked files through linked folders.
         - Happy/Failure Path Difference: `test_verify_policy_attestations.py::test_replaces_stale_data_type_digest`
           Explanation: This test changes the fingerprint when a reviewed link changes targets; the named test saves updated fingerprints after a tracked data-type file changes.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_retargeted_indexed_link`
+          Explanation: This test detects retargeting of a configured review root between empty folders; the named test detects retargeting an indexed directory link between identical contents.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_linked_skill_changes`
+          Explanation: This test detects retargeting a configured review root between empty folders; the named test detects content changes through an indexed directory link.
+        - Scenario Difference: `test_policy_scope_symlinks.py::test_detects_nested_repository_skill_changes`
+          Explanation: This test detects retargeting a configured review root between empty folders; the named test detects changes to linked contents tracked in a nested repository.
         """
         root = _fixture(self)
         (root / "first").mkdir()
