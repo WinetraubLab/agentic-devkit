@@ -45,7 +45,7 @@ Initialize a wall-clock timer immediately before Step 1.
 
 ## 1. Run each cycle
 
-Repeat Steps 1–4 for the requested number of cycles.
+Repeat Steps 1–4 for up to the requested number of cycles.
 
 ### Step 1: Generate `.agent.md`
 
