@@ -164,6 +164,8 @@ After each cycle, show one cumulative table. Add the completed cycle as a new co
 Use elapsed wall-clock time from the start of Step 1 through the end of Step 4.
 Report the generated-packet count and affected-unit-test result immediately above or below the table.
 
+If the cycle has no findings and `tdd lint` passes, report success and stop.
+
 ## 2. Run final verification
 
 If no cycle met the early-stop condition, finish the last cycle and its report,
