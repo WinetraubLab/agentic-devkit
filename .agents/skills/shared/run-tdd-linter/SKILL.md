@@ -166,8 +166,8 @@ Report the generated-packet count and affected-unit-test result immediately abov
 
 ## 2. Run final verification
 
-After the last requested correction cycle and its report are complete,
-regenerate the `.agent.md` packets with the configured
+If no cycle met the early-stop condition, finish the last cycle and its report,
+then regenerate the `.agent.md` packets with the configured
 `agentic-devkit tdd create-agent-md` command and review every pending packet once
 as a separate final review. Do not pass `--fresh`, and do not edit source or test
 files during this review. Add this instruction to every isolated reviewer
@@ -195,7 +195,7 @@ Begin the final report with exactly one of these lines:
 
 Use the passing line only when the final verification command exits successfully.
 
-After the final review, state whether:
+Based on the verification that ended the run, state whether:
 
 - conventional lint passed;
 - any `.agent.md` rows remain pending;
