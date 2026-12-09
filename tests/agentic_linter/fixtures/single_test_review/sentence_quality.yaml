@@ -928,3 +928,75 @@ sentence_quality_022_double_negative_availability:
   expected_scorecard:
     31: # Sentence Avoids Double Negation
       fail # `limits non-flexible availability` restricts an already negated availability concept.
+
+sentence_quality_023_wordy_flag_condition:
+  file_docstring: |
+    /**
+     * Tests in this file validate `listTemplates` located at `src/templates/listTemplates.ts`.
+     * `listTemplates` is responsible for listing template paths from a supplied catalog.
+     */
+  test: |
+    /**
+     * Test Path: happy path
+     *
+     * Requirement Tested:
+     * `listTemplates` returns only runnable templates, excluding reusable step fragments, when executable-only listing is requested.
+     * Specialized usage: Executable-only listing selects the standalone template from a catalog that also contains an include fragment; default listing includes both.
+     *
+     * Verification Method: verify public function output
+     *
+     * Verification Detail:
+     * The returned catalog contains exactly the standalone template path and excludes the include fragment.
+     *
+     * Similar Coverage:
+     * - Scenario Difference: `tests/templates/listTemplates.test.ts::lists public template paths`
+     *   Explanation: The default listing includes public fragments; this scenario requests executable-only entries.
+     */
+    test("lists executable templates", async () => {
+      const source = "{#\ndescription: Example template.\nparameters: []\n#}\n[]\n";
+      const runtime = { templateSources: {
+        "sample/template.yaml.njk": source,
+        "sample/steps.yaml.njk": source,
+      } };
+      const result = await listTemplates({ executableOnly: true }, {} as RequestContext, runtime);
+      assert.deepEqual(result.map(entry => entry.yaml_template_path), ["yaml-templates/sample/template.yaml.njk"]);
+    });
+  expected_scorecard:
+    35: # Conditions Are Explicit
+      fail # “When executable-only listing is requested” is awkward wording for the simple condition “when executable-only flag is set to true.”
+
+sentence_quality_024_direct_flag_condition:
+  file_docstring: |
+    /**
+     * Tests in this file validate `listTemplates` located at `src/templates/listTemplates.ts`.
+     * `listTemplates` is responsible for listing template paths from a supplied catalog.
+     */
+  test: |
+    /**
+     * Test Path: happy path
+     *
+     * Requirement Tested:
+     * `listTemplates` returns only runnable templates, excluding reusable step fragments, when executable-only flag is set to true.
+     * Specialized usage: Executable-only listing selects the standalone template from a catalog that also contains an include fragment; default listing includes both.
+     *
+     * Verification Method: verify public function output
+     *
+     * Verification Detail:
+     * The returned catalog contains exactly the standalone template path and excludes the include fragment.
+     *
+     * Similar Coverage:
+     * - Scenario Difference: `tests/templates/listTemplates.test.ts::lists public template paths`
+     *   Explanation: The default listing includes public fragments; this scenario requests executable-only entries.
+     */
+    test("lists executable templates", async () => {
+      const source = "{#\ndescription: Example template.\nparameters: []\n#}\n[]\n";
+      const runtime = { templateSources: {
+        "sample/template.yaml.njk": source,
+        "sample/steps.yaml.njk": source,
+      } };
+      const result = await listTemplates({ executableOnly: true }, {} as RequestContext, runtime);
+      assert.deepEqual(result.map(entry => entry.yaml_template_path), ["yaml-templates/sample/template.yaml.njk"]);
+    });
+  expected_scorecard:
+    35: # Conditions Are Explicit
+      pass # “When executable-only flag is set to true” states the simple flag condition directly.
