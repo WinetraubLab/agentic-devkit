@@ -23,7 +23,8 @@ Apply the checklist to each changed sentence or bullet separately.
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
 2. **Brevity.** Given the user's prompts, is this edit load bearing?
    If not, cut it. Keep the context readers need.
-3. **Redundancy.** Remove repetition that adds no clarity.
+3. **Redundancy.** Remove ideas already covered elsewhere in the document
+   unless repeating them adds clarity.
 4. **Positive phrasing.** Replace negative instructions with the desired
    action. For example, change “Don’t use passive voice” to “Use active voice.”
 5. **Placement.** Look for edits that interrupt the flow or feel tacked
