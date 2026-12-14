@@ -38,3 +38,5 @@ Apply the checklist to each changed sentence or bullet separately.
 9. **Overengineering.** If an edit adds behavior or handles edge cases beyond what
    the user or project requires, explain the tradeoff and ask whether to
    keep or simplify it.
+
+Apply fixes directly to the document and briefly summarize the changes.
