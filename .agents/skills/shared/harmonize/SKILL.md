@@ -15,3 +15,7 @@ untracked documents in full. If nothing changed, say so and stop.
 
 Make a short internal list pairing each uncommitted edit with the user
 prompt or clarification it addresses, if any.
+
+## Review the uncommitted changes
+
+1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
