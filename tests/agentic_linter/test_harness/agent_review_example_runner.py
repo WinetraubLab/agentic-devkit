@@ -139,7 +139,8 @@ def _single_test_review_cases(
             + "\n"
         )
         digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
-        source_path = ANONYMOUS_ROOT / f"test_{digest}.py"
+        suffix = ".test.ts" if source.startswith("/**") else ".py"
+        source_path = ANONYMOUS_ROOT / f"test_{digest}{suffix}"
         source_path.parent.mkdir(parents=True, exist_ok=True)
         source_path.write_text(source, encoding="utf-8")
         tests = extract_tests_from_file(source_path, REPO_ROOT)
