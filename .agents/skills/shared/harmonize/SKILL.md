@@ -31,4 +31,7 @@ Apply the checklist to each changed paragraph or bullet separately.
 6. **Fit.** Read other documents in the repository with a similar purpose
    and audience. If none exist, use comparable sections in the same document.
    - **6a. Style and structure.** Match their tone, length, grouping, and order.
-7. **Policies.** Check the edits against applicable policies. Fix violations.
+7. **Product or process.** Focus the document on either the end product
+   or the steps to create it. Use the user's request and similar documents
+   to guide the choice.
+8. **Policies.** Check the edits against applicable policies. Fix violations.
