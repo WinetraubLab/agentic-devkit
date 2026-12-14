@@ -4,3 +4,7 @@ description: Use when the user says "harmonize FILE" or asks to make uncommitted
 ---
 
 # Harmonize
+
+Make uncommitted edits clear and consistent with the rest of the file.
+
+## Identify the changes
