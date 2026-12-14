@@ -8,3 +8,10 @@ description: Use when the user says "harmonize DOCUMENT" or asks to make uncommi
 Make uncommitted edits clear and consistent with the rest of the document.
 
 ## Identify the changes
+
+Read the named document and the user's request, including clarifications.
+Compare the working copy with `HEAD`, following renames. Review new and
+untracked documents in full. If nothing changed, say so and stop.
+
+Make a short internal list pairing each uncommitted edit with the user
+prompt or clarification it addresses, if any.
