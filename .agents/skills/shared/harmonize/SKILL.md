@@ -35,3 +35,6 @@ Apply the checklist to each changed paragraph or bullet separately.
    or the steps to create it. Use the user's request and similar documents
    to guide the choice.
 8. **Policies.** Check the edits against applicable policies. Fix violations.
+9. **Overengineering.** If an edit adds behavior or handles edge cases beyond what
+   the user or project requires, explain the tradeoff and ask whether to
+   keep or simplify it.
