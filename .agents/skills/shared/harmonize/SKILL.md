@@ -19,3 +19,4 @@ prompt or clarification it addresses, if any.
 ## Review the uncommitted changes
 
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
+3. **Redundancy.** Remove repetition that adds no clarity.
