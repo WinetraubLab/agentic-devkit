@@ -19,8 +19,8 @@ prompt or clarification it addresses, if any.
 ## Review the uncommitted changes
 
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
-2. **Brevity.** If an edit says more than the prompt calls for, try a shorter
-   version. Make sure your proposal keeps context.
+2. **Brevity.** Given the user's prompts, is this edit load bearing?
+   If not, cut it. Keep the context readers need.
 3. **Redundancy.** Remove repetition that adds no clarity.
 4. **Positive phrasing.** Replace negative instructions with the desired
    action. For example, change “Don’t use passive voice” to “Use active voice.”
