@@ -28,9 +28,9 @@ Apply the checklist to each changed paragraph or bullet separately.
    action. For example, change “Don’t use passive voice” to “Use active voice.”
 5. **Placement.** Look for edits that interrupt the flow or feel tacked
    onto either end. Move them where readers need them.
-6. **Fit.** Read other documents in the repository with a similar purpose
-   and audience. If none exist, use comparable sections in the same document.
-   - **6a. Style and structure.** Match their tone, length, grouping, and order.
+6. **Style and structure.** Read other documents in the repository with a
+   similar purpose and audience. If none exist, use comparable sections in
+   the same document. Match their tone, length, grouping, and order.
 7. **Product or process.** Focus the document on either the end product
    or the steps to create it. Use the user's request and similar documents
    to guide the choice.
