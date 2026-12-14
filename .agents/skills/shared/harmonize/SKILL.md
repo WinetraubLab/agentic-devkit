@@ -26,4 +26,6 @@ Apply the checklist to each changed paragraph or bullet separately.
 3. **Redundancy.** Remove repetition that adds no clarity.
 4. **Positive phrasing.** Replace negative instructions with the desired
    action. For example, change “Don’t use passive voice” to “Use active voice.”
+5. **Placement.** Look for edits that interrupt the flow or feel tacked
+   onto either end. Move them where readers need them.
 7. **Policies.** Check the edits against applicable policies. Fix violations.
