@@ -19,4 +19,6 @@ prompt or clarification it addresses, if any.
 ## Review the uncommitted changes
 
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
+2. **Brevity.** If an edit says more than the prompt calls for, try a shorter
+   version. Make sure your proposal keeps context.
 3. **Redundancy.** Remove repetition that adds no clarity.
