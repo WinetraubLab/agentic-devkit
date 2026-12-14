@@ -18,11 +18,12 @@ prompt or clarification it addresses, if any.
 
 ## Review the uncommitted changes
 
+Apply the checklist to each changed paragraph or bullet separately.
+
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
 2. **Brevity.** Given the user's prompts, is this edit load bearing?
    If not, cut it. Keep the context readers need.
 3. **Redundancy.** Remove repetition that adds no clarity.
 4. **Positive phrasing.** Replace negative instructions with the desired
    action. For example, change “Don’t use passive voice” to “Use active voice.”
-7. **Policies.** Check the edits against applicable policies. Fix
-   violations.
+7. **Policies.** Check the edits against applicable policies. Fix violations.
