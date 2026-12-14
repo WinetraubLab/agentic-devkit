@@ -31,6 +31,8 @@ into `.agents/skills/` in your project:
 
 - `run-tdd-linter`: review and improve your tests until TDD lint passes.
 - `simplify-implementation`: simplify implementation after your test suite passes.
+- `harmonize` clarifies and reorders uncommitted edits, fixes policy violations
+  they introduce, and asks about additions beyond your request. Try `harmonize README.md`.
 - `review-policy-attestations`: review your project's policies and complete attestations.
 
 If your project already manages these skills through the `.agents/skills/shared`
