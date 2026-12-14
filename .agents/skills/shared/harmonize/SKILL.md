@@ -18,7 +18,7 @@ prompt or clarification it addresses, if any.
 
 ## Review the uncommitted changes
 
-Apply the checklist to each changed paragraph or bullet separately.
+Apply the checklist to each changed sentence or bullet separately.
 
 1. **Clarity.** Find what makes the edits hard for the user to follow and fix it.
 2. **Brevity.** Given the user's prompts, is this edit load bearing?
