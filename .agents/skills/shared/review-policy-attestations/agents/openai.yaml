@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Policy Attestations"
+  short_description: "Check project policies and complete attestations"
+  default_prompt: "Use $review-policy-attestations to review this repository against its policies, update attestations, and verify the results."

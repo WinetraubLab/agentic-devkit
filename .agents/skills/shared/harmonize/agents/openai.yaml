@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harmonize"
+  short_description: "Make uncommitted edits fit the rest of a file"
+  default_prompt: "Use $harmonize to integrate this file’s uncommitted edits, fix policy issues they introduce, and ask about anything beyond my request."
