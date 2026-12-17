@@ -14,12 +14,15 @@ _TEST_CALL_PATTERN = re.compile(r"(?m)(?<![\w$.])test\s*\(")
 def extract_typescript_tests_from_file(
     path: Path,
     repo_root: Path,
+    *,
+    source: str | None = None,
 ) -> list[ExtractedTestRecord]:
     """Return TypeScript tests extracted in source order."""
 
     absolute_path = Path(path).resolve()
     relative_path = _relative_path(absolute_path, repo_root)
-    source = absolute_path.read_text(encoding="utf-8")
+    if source is None:
+        source = absolute_path.read_text(encoding="utf-8")
     file_docstring, file_docstring_end = _file_jsdoc(source)
     matches = list(_TEST_CALL_PATTERN.finditer(source))
     tests = []

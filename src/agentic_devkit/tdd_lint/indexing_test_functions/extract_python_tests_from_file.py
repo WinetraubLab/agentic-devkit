@@ -11,12 +11,15 @@ from .extracted_test_record import ExtractedTestRecord
 def extract_python_tests_from_file(
     path: Path,
     repo_root: Path,
+    *,
+    source: str | None = None,
 ) -> list[ExtractedTestRecord]:
     """Return Python test functions extracted in source order."""
 
     absolute_path = Path(path).resolve()
     relative_path = _relative_path(absolute_path, repo_root)
-    source = absolute_path.read_text(encoding="utf-8")
+    if source is None:
+        source = absolute_path.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=str(absolute_path))
     file_docstring = ast.get_docstring(tree) or ""
     tests = [

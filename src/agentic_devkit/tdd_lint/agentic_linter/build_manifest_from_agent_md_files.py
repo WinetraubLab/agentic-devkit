@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
@@ -69,13 +68,14 @@ def build_manifest_from_agent_md_files(
     artifact_root: Path | None = None,
     tests_by_file: Mapping[Path, Sequence[ExtractedTestRecord]] | None = None,
     preserve_unselected_tests: bool = False,
+    refreshed_records: Sequence[dict[str, str]] = (),
 ) -> tuple[Path, int, list[LintIssue]]:
     """Build compact pass records from completed review packets."""
 
     root = Path(repo_root).resolve()
     manifest = _agent_review_manifest_path(root, manifest_path)
-    contract_hash = _review_contract_sha256(root)
     selected_files = sorted({Path(file).resolve() for file in files})
+    contract_hash = _review_contract_sha256(root) if selected_files else ""
     selected_tests = {
         test_file: list(_tests_for_file(test_file, root, tests_by_file))
         for test_file in selected_files
@@ -88,7 +88,7 @@ def build_manifest_from_agent_md_files(
         for test_file, tests in selected_tests.items()
         for test in tests
     }
-    records: list[dict[str, str]] = []
+    records = list(refreshed_records)
     issues: list[LintIssue] = []
 
     for test_file, tests in selected_tests.items():
@@ -163,6 +163,19 @@ def build_manifest_from_agent_md_files(
     return manifest, len(records), issues
 
 
+def _passing_reviews(root: Path, manifest_path: Path | None) -> dict[str, dict[str, str]]:
+    manifest = _agent_review_manifest_path(root, manifest_path)
+    records, issues = _read_manifest_records(manifest, root, missing_is_issue=False)
+    if issues:
+        return {}
+    approved = {}
+    for record in records:
+        values = record.values
+        if set(values) == set(REQUIRED_FIELDS) and values["status"] == "pass":
+            approved[f"{values['path']}::{values['test']}"] = values
+    return approved
+
+
 def _find_tests_requiring_agent_review(
     files: Iterable[Path],
     repo_root: Path,
@@ -170,49 +183,22 @@ def _find_tests_requiring_agent_review(
     *,
     tests_by_file: Mapping[Path, Sequence[ExtractedTestRecord]] | None = None,
     force_all: bool = False,
+    approved: Mapping[str, dict[str, str]] | None = None,
 ) -> dict[Path, list[ExtractedTestRecord]]:
     """Return selected tests without current passing manifest proof."""
 
     root = Path(repo_root).resolve()
-    selected_files = sorted({Path(file).resolve() for file in files})
-    selected_tests = {
-        test_file: list(_tests_for_file(test_file, root, tests_by_file))
-        for test_file in selected_files
-    }
     if force_all:
-        return selected_tests
-
-    manifest = _agent_review_manifest_path(root, manifest_path)
-    records, parse_issues = _read_manifest_records(manifest, root, missing_is_issue=False)
-    if parse_issues:
-        return selected_tests
-
-    selected_tests_by_key = {
-        (_relative_path(test_file, root).as_posix(), test.name): test
-        for test_file, tests in selected_tests.items()
-        for test in tests
-    }
-    approved_keys: set[tuple[str, str]] = set()
-    for record in records:
-        values = record.values
-        path = values.get("path", "")
-        test_name = values.get("test", "")
-        test = selected_tests_by_key.get((path, test_name))
-        if (
-            set(values) == set(REQUIRED_FIELDS)
-            and values.get("status") == "pass"
-            and test is not None
-            and values.get("source_sha256") == _test_content_sha256(test.source)
-        ):
-            approved_keys.add((path, test_name))
-
+        approved = {}
+    elif approved is None:
+        approved = _passing_reviews(root, manifest_path)
     return {
-        test_file: [
+        path: [
             test
-            for test in tests
-            if (_relative_path(test_file, root).as_posix(), test.name) not in approved_keys
+            for test in _tests_for_file(path, root, tests_by_file)
+            if approved.get(test.identifier, {}).get("source_sha256") != _test_content_sha256(test.source)
         ]
-        for test_file, tests in selected_tests.items()
+        for path in sorted({Path(file).resolve() for file in files})
     }
 
 

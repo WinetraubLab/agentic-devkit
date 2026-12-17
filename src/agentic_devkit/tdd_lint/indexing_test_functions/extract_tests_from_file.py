@@ -9,12 +9,14 @@ from .extract_typescript_tests_from_file import extract_typescript_tests_from_fi
 from .extracted_test_record import ExtractedTestRecord
 
 
-def extract_tests_from_file(path: Path, repo_root: Path) -> list[ExtractedTestRecord]:
-    """Extract tests using the implementation for the file's language."""
+def extract_tests_from_file(
+    path: Path, repo_root: Path, *, source: str | None = None
+) -> list[ExtractedTestRecord]:
+    """Extract tests from the working file or a supplied snapshot."""
 
     absolute_path = Path(path).resolve()
     if absolute_path.name.endswith(".test.ts"):
-        return extract_typescript_tests_from_file(absolute_path, repo_root)
+        return extract_typescript_tests_from_file(absolute_path, repo_root, source=source)
     if absolute_path.suffix == ".py":
-        return extract_python_tests_from_file(absolute_path, repo_root)
+        return extract_python_tests_from_file(absolute_path, repo_root, source=source)
     raise ValueError(f"unsupported test file: {absolute_path}")

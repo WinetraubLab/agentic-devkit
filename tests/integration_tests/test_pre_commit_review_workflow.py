@@ -345,6 +345,8 @@ class PreCommitReviewWorkflowTests(unittest.TestCase):
           Explanation: The current test verifies a completed passing review is persisted. The named test verifies an incomplete replacement review preserves existing manifest records; the current test is happy path, while the named test is failure path.
         - Happy/Failure Path Difference: `test_pre_commit_review_workflow.py::test_records_passing_review_beside_failure`
           Explanation: The current test verifies a fully passing run records the approved test. The named test verifies a mixed run saves passing proof while reporting another failed review; these scenarios distinguish the two contracts.
+        - Scenario Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here a passing individual scorecard creates initial proof. In the other test, one relationship approval renews two existing hashes.
         """
 
         test_source = textwrap.dedent(
@@ -844,6 +846,10 @@ class PreCommitReviewWorkflowTests(unittest.TestCase):
           Explanation: The current test verifies a source edit regenerates only the changed test packet and its relationship rows; the named test verifies discovery of Python tests creates their individual and relationship packets.
         - Happy/Failure Path Difference: `test_load_all_formats.py::test_loads_typescript_tests`
           Explanation: The current test verifies a source edit regenerates only the changed test packet and its relationship rows; the named test verifies discovery of TypeScript tests creates their individual and relationship packets.
+        - Happy/Failure Path Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here a requirement edit reopens one test and all its pairs. In the other test, explanation edits require only pair review unless the user requests fresh reviews.
+        - Scenario Difference: `test_similar_coverage_refresh.py::test_behavioral_edits_require_review`
+          Explanation: A requirement edit reopens one test here. The other test changes an assertion and a requirement while adding reciprocal explanations.
         """
 
         original_source = textwrap.dedent(
@@ -1006,6 +1012,8 @@ class PreCommitReviewWorkflowTests(unittest.TestCase):
           Explanation: The current test verifies an incomplete replacement review preserves existing manifest records. The named test verifies an edited test creates only its packet and related relationship rows; both use failure path, but exercise materially different scenarios.
         - Scenario Difference: `test_pre_commit_review_workflow.py::test_records_passing_review_beside_failure`
           Explanation: The current test verifies an incomplete replacement review preserves prior proof. The named test verifies a mixed run saves passing proof while reporting another failed review; these scenarios distinguish the two contracts.
+        - Happy/Failure Path Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unfinished individual review preserves the previous approval. In the other test, one relationship approval renews two existing hashes.
         """
 
         test_source = textwrap.dedent(
@@ -1177,6 +1185,8 @@ class PreCommitReviewWorkflowTests(unittest.TestCase):
           Explanation: The current test verifies unscoped fresh generation replaces completed and obsolete packets with the complete pending set; the named test verifies repeated selected paths produce one cross-test docstring entry.
         - Scenario Difference: `test_render_cross_test_agent_md_file.py::test_embeds_docstrings_without_test_implementation`
           Explanation: The current test verifies unscoped fresh generation replaces completed and obsolete packets with the complete pending set; the named test verifies cross-test packets include identifiers and docstrings but exclude implementation.
+        - Scenario Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unscoped fresh run replaces the entire packet set. In the other test, explanation edits require only pair review unless the user requests fresh reviews.
         """
 
         first_source = textwrap.dedent(

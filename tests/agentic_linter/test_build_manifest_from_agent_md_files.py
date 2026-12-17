@@ -68,6 +68,8 @@ class AgentReviewManifestTests(unittest.TestCase):
           Explanation: The current test verifies existing proof remains when a new test function is added. The named test verifies repeated ordinary generation preserves manifest bytes; the current test is failure path, while the named test is happy path.
         - Happy/Failure Path Difference: `test_cicd_validation_workflow.py::test_outdated_version_remains_valid`
           Explanation: The current test verifies adding an unreviewed sibling preserves existing proof; the named test verifies CI accepts unchanged test proof with outdated version metadata.
+        - Happy/Failure Path Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unchanged test keeps approval when a new test appears in the same file. The other test keeps individual approval after its coverage explanation changes.
         """
 
         with tempfile.TemporaryDirectory() as directory:
@@ -235,6 +237,8 @@ class AgentReviewManifestTests(unittest.TestCase):
           Explanation: The current test verifies unchanged test proof remains valid with historical review-contract metadata; the named test verifies ordinary packet generation reports zero packets for current passing proof.
         - Happy/Failure Path Difference: `test_pre_commit_review_workflow.py::test_stale_test_requires_review`
           Explanation: The current test verifies unchanged proof survives a historical review-contract hash; the named test verifies a source edit regenerates only the changed test packet and its relationship rows.
+        - Scenario Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unchanged test keeps approval when the review contract changes. The other test keeps individual approval after its coverage explanation changes.
         """
 
         with tempfile.TemporaryDirectory() as directory:
@@ -335,6 +339,8 @@ class AgentReviewManifestTests(unittest.TestCase):
           Explanation: The current test verifies proof for a deleted test function is removed. The named test verifies an incomplete replacement review preserves existing manifest records; both use failure path, but exercise materially different scenarios.
         - Happy/Failure Path Difference: `test_pre_commit_review_workflow.py::test_repeated_generation_preserves_manifest`
           Explanation: The current test verifies proof for a deleted test function is removed. The named test verifies repeated ordinary generation preserves manifest bytes; the current test is failure path, while the named test is happy path.
+        - Happy/Failure Path Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unchanged test keeps approval when a neighboring test is removed. The other test keeps individual approval after its coverage explanation changes.
         """
 
         with tempfile.TemporaryDirectory() as directory:
@@ -427,6 +433,8 @@ class AgentReviewManifestTests(unittest.TestCase):
           Explanation: The current test verifies recording retains existing current proof. The named test verifies an incomplete first review creates no proof; these scenarios distinguish the two contracts.
         - Happy/Failure Path Difference: `test_pre_commit_review_workflow.py::test_stale_test_requires_review`
           Explanation: The current test verifies recording retains passing proof matching current source; the named test verifies a source edit regenerates only the changed test packet and its relationship rows.
+        - Scenario Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unchanged test keeps approval when the source still matches its approved hash. The other test keeps individual approval after its coverage explanation changes.
         """
 
         with tempfile.TemporaryDirectory() as directory:
@@ -511,6 +519,8 @@ class AgentReviewManifestTests(unittest.TestCase):
           Explanation: The current test verifies an incomplete first review creates no proof. The named test verifies recording retains existing current proof; these scenarios distinguish the two contracts.
         - Happy/Failure Path Difference: `test_pre_commit_review_workflow.py::test_lint_ignores_obsolete_pending_packets`
           Explanation: The current test verifies an incomplete first review creates no proof. The named test verifies current proof permits lint despite obsolete pending packets; these scenarios distinguish the two contracts.
+        - Happy/Failure Path Difference: `test_similar_coverage_refresh.py::test_coverage_edits_preserve_approval`
+          Explanation: Here an unfinished individual scorecard prevents initial approval. In the other test, one relationship approval renews two existing hashes.
         """
 
         with tempfile.TemporaryDirectory() as directory:

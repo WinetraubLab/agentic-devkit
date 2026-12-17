@@ -9,15 +9,19 @@ from typing import Mapping, Sequence
 from ..agentic_linter.build_manifest_from_agent_md_files import (
     build_manifest_from_agent_md_files,
     _find_tests_requiring_agent_review,
+    _passing_reviews,
 )
+from ..agentic_linter.coverage_changes import coverage_changes
 from ..agentic_linter.determine_agent_md_status import (
     _agent_md_file_is_stale,
+    _test_content_sha256,
 )
 from ..agentic_linter.map_test_function_to_agent_md_file import (
     map_test_function_to_agent_md_file,
 )
 from ..agentic_linter.render_agent_md_file import render_agent_md_file
 from ..agentic_linter.render_cross_test_agent_md_file import (
+    _completed_relationships,
     cross_test_agent_md_file_is_stale,
     render_cross_test_agent_md_file,
 )
@@ -47,6 +51,31 @@ class LintPipelineResult:
     generated_artifacts: tuple[Path, ...] = ()
 
 
+@dataclass(frozen=True)
+class _ReviewPlan:
+    pending: dict[Path, list[ExtractedTestRecord]]
+    approved: dict[str, dict[str, str]]
+    singles: set[str]
+    relationships: dict[str, set[str]]
+
+
+def _pending_reviews(
+    tests_by_file: Mapping[Path, Sequence[ExtractedTestRecord]],
+    root: Path,
+    artifact_root: Path,
+    manifest_path: Path | None,
+    force_fresh: bool,
+) -> _ReviewPlan:
+    approved = {} if force_fresh else _passing_reviews(root, manifest_path)
+    pending = _find_tests_requiring_agent_review(
+        tests_by_file, root, tests_by_file=tests_by_file, approved=approved,
+    )
+    identifiers = {test.identifier for tests in tests_by_file.values() for test in tests}
+    changes = coverage_changes(pending, approved, identifiers, root, artifact_root)
+    singles = {test.identifier for tests in pending.values() for test in tests} - changes.keys()
+    return _ReviewPlan(pending, approved, singles, changes)
+
+
 def run_lint_pipeline(
     *,
     repo_root: Path,
@@ -68,26 +97,42 @@ def run_lint_pipeline(
     issues.extend(_run_conventional_checks(tests_by_file, root))
     if issues:
         return LintPipelineResult(files=tuple(files), issues=tuple(issues))
-    pending_by_file = _find_tests_requiring_agent_review(
-        review_files,
-        root,
-        manifest_path,
-        tests_by_file=tests_by_file,
-        force_all=force_fresh,
+    plan = _pending_reviews(
+        tests_by_file, root, artifact_root, manifest_path, force_fresh,
     )
+    reviewed = set()
+    cross_packet = artifact_root / "cross_test_review.agent.md"
+    if plan.relationships and not cross_test_agent_md_file_is_stale(
+        review_files, root, artifact_root,
+        pending_test_identifiers=plan.singles, changed_relationships=plan.relationships,
+    ):
+        reviewed = _completed_relationships(cross_packet)
+    refreshed = []
     ready_by_file: dict[Path, list[ExtractedTestRecord]] = {}
-    for path, tests in pending_by_file.items():
+    for path, tests in plan.pending.items():
         ready_by_file[path] = []
         for test in tests:
-            issue = _missing_required_artifact_issue(path, test, root, artifact_root)
-            if issue is None:
-                ready_by_file[path].append(test)
+            key = test.identifier
+            if key in plan.singles:
+                issue = _missing_required_artifact_issue(path, test, root, artifact_root)
+                if issue:
+                    issues.append(issue)
+                else:
+                    ready_by_file[path].append(test)
+            elif all(frozenset((key, peer)) in reviewed for peer in plan.relationships[key]):
+                refreshed.append({**plan.approved[key], "source_sha256": _test_content_sha256(test.source)})
             else:
-                issues.append(issue)
+                issues.append(LintIssue(
+                    path=_relative_path(cross_packet, root),
+                    test_name=test.name,
+                    line=1,
+                    rule="agent_review_not_run",
+                    message="Complete the updated Similar Coverage relationship review.",
+                ))
     ready_files = [path for path, tests in ready_by_file.items() if tests]
     recorded_manifest_path: Path | None = None
     recorded_count = 0
-    if ready_files:
+    if ready_files or refreshed:
         manifest, recorded_count, review_issues = build_manifest_from_agent_md_files(
             ready_files,
             root,
@@ -95,6 +140,7 @@ def run_lint_pipeline(
             artifact_root=artifact_root,
             tests_by_file=ready_by_file,
             preserve_unselected_tests=True,
+            refreshed_records=refreshed,
         )
         issues.extend(review_issues)
         if recorded_count:
@@ -129,33 +175,16 @@ def create_agent_md_files(
     issues.extend(_run_conventional_checks(tests_by_file, root))
     if issues:
         return LintPipelineResult(files=tuple(files), issues=tuple(issues))
+    plan = _pending_reviews(tests_by_file, root, artifact_root, manifest_path, force_fresh)
     _remove_obsolete_single_test_agent_md_files(
-        artifact_root,
-        root,
-        files,
-        tests_by_file,
-        remove_all=not paths,
+        artifact_root, root, files, plan.pending, remove_all=not paths,
     )
-    pending_by_file = _find_tests_requiring_agent_review(
-        review_files,
-        root,
-        manifest_path,
-        tests_by_file=tests_by_file,
-        force_all=force_fresh,
-    )
-    if force_fresh and not paths:
-        _clear_agent_md_files(artifact_root)
-    elif not force_fresh:
-        _remove_current_single_test_agent_md_files(
-            artifact_root,
-            root,
-            tests_by_file,
-            pending_by_file,
-        )
 
     generated: list[Path] = []
-    for test_file, tests in pending_by_file.items():
+    for test_file, tests in plan.pending.items():
         for test in tests:
+            if test.identifier not in plan.singles:
+                continue
             artifact_path = map_test_function_to_agent_md_file(
                 test_file,
                 root,
@@ -168,75 +197,22 @@ def create_agent_md_files(
                 or _agent_md_file_is_stale(test.source, artifact_path)
             ):
                 generated.append(render_agent_md_file(test_file, test, root, artifact_root))
-    pending_identifiers = {
-        f"{_relative_path(test_file, root).as_posix()}::{test.name}"
-        for test_file, tests in pending_by_file.items()
-        for test in tests
-    }
-    if pending_identifiers and (
-        force_fresh
-        or cross_test_agent_md_file_is_stale(
-            review_files,
-            root,
-            artifact_root,
-            pending_test_identifiers=(None if force_fresh else pending_identifiers),
-        )
-    ):
-        generated.append(
-            render_cross_test_agent_md_file(
-                review_files,
-                root,
-                artifact_root,
-                pending_test_identifiers=(None if force_fresh else pending_identifiers),
-            )
-        )
-    elif not pending_identifiers and not paths:
-        _remove_cross_test_agent_md_file(artifact_root)
+    if plan.singles or plan.relationships:
+        if force_fresh or cross_test_agent_md_file_is_stale(
+            review_files, root, artifact_root,
+            pending_test_identifiers=plan.singles, changed_relationships=plan.relationships,
+        ):
+            generated.append(render_cross_test_agent_md_file(
+                review_files, root, artifact_root,
+                pending_test_identifiers=plan.singles, changed_relationships=plan.relationships,
+            ))
+    elif not paths:
+        (artifact_root / "cross_test_review.agent.md").unlink(missing_ok=True)
     return LintPipelineResult(
         files=tuple(files),
         issues=(),
         generated_artifacts=tuple(generated),
     )
-
-
-def _clear_agent_md_files(artifact_root: Path) -> None:
-    if not artifact_root.exists():
-        return
-    for artifact_path in artifact_root.glob("*.agent.md"):
-        artifact_path.unlink()
-
-
-def _remove_cross_test_agent_md_file(artifact_root: Path) -> None:
-    artifact_path = artifact_root / "cross_test_review.agent.md"
-    if artifact_path.exists():
-        artifact_path.unlink()
-
-
-def _remove_current_single_test_agent_md_files(
-    artifact_root: Path,
-    repo_root: Path,
-    tests_by_file: Mapping[Path, Sequence[ExtractedTestRecord]],
-    pending_by_file: Mapping[Path, Sequence[ExtractedTestRecord]],
-) -> None:
-    """Remove selected packets whose current manifest proof makes them unnecessary."""
-
-    pending_keys = {
-        (test_file.resolve(), test.name)
-        for test_file, tests in pending_by_file.items()
-        for test in tests
-    }
-    for test_file, tests in tests_by_file.items():
-        for test in tests:
-            if (test_file.resolve(), test.name) in pending_keys:
-                continue
-            artifact_path = map_test_function_to_agent_md_file(
-                test_file,
-                repo_root,
-                artifact_root,
-                test.name,
-            )
-            if artifact_path.exists():
-                artifact_path.unlink()
 
 
 def _remove_obsolete_single_test_agent_md_files(

@@ -88,7 +88,7 @@ def _next_action(
                 "Next action:",
                 "1. Run the affected unit tests and finish all source edits before review.",
                 "2. If source changed after packet generation, regenerate once with "
-                "`agentic-devkit tdd create-agent-md --fresh`.",
+                "`agentic-devkit tdd create-agent-md`.",
                 "3. Keep the source stable while every generated scorecard is reviewed "
                 "with one fresh isolated reviewer per `.agent.md` packet.",
                 "4. If review fails, collect every packet failure before editing; make one "

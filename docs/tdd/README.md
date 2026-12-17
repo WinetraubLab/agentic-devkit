@@ -120,11 +120,18 @@ It creates a cross-test packet only when at least one test is pending, and that 
 contains only relationships with a pending test on at least one side. Generated files
 for selected tests that now have current proof are removed as obsolete.
 
-Each single-test packet records the SHA256 of its extracted test content. Editing one
-test therefore regenerates only that test's packet while preserving manifest proof for
-other tests in the same file. Manifest proof records the linter version and review
-contract as historical metadata. Reviews remain valid across linter-policy changes
-and require renewal only when their reviewed test content changes.
+Each single-test packet records the SHA256 of its extracted test content. Editing
+a test normally reopens its individual review and the pairs involving that test.
+Changes to linter policy alone do not invalidate an approval.
+
+If only `Similar Coverage` entries change, run `create-agent-md` without `--fresh`.
+The linter checks the previous source against the existing manifest hash using the
+individual packet or Git `HEAD`. For additions to an existing list, it can also
+reconstruct the approved source by removing appended entries in memory. When the
+hash matches and each changed reference identifies one peer in scope, only the
+affected pairs need review. After those rows are complete, `lint` updates the
+full source hash and keeps the original review metadata. An unverifiable edit or
+an explicit `--fresh` request requires individual review.
 
 ## Test Docstring Contract
 

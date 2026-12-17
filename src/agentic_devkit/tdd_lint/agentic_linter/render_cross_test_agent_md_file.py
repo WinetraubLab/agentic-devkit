@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from functools import lru_cache
 from importlib.resources import files
+from itertools import combinations
 from pathlib import Path
 import re
-from typing import Collection, Sequence
+from typing import Collection, Mapping, Sequence
 
 from jinja2 import Environment, StrictUndefined, Template
 
@@ -17,10 +18,26 @@ _TEMPLATE_PATH = "agentic_linter/test_relationship_review.agent.md.j2"
 _DEFAULT_ARTIFACT_ROOT = Path("tests") / "agentic_review_artifacts"
 _ARTIFACT_NAME = "cross_test_review.agent.md"
 _PAIR_CLASSIFICATION_ROW_PATTERN = re.compile(
-    r"^(\|\s*`[^`]+`\s*\|\s*`[^`]+`\s*\|)\s*"
-    r"(?:pending|yes|no)\s*\|[^|]*\|[^|]*\|$",
+    r"^(\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|)\s*"
+    r"(pending|yes|no)\s*\|\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|$",
     re.MULTILINE,
 )
+
+
+def _completed_relationships(packet: Path) -> set[frozenset[str]]:
+    """Return pairs with a completed classification and review evidence."""
+    table = packet.read_text(encoding="utf-8").rsplit("## Requirement Pair Classifications", 1)[-1]
+    completed = set()
+    for _, first, second, overlap, kind, notes in _PAIR_CLASSIFICATION_ROW_PATTERN.findall(table):
+        if not notes or notes == "Replace with classification evidence.":
+            continue
+        if (overlap == "no" and kind == "Not Applicable") or (
+            overlap == "yes" and kind in {
+                "Happy/Failure Path Difference", "Scenario Difference", "Module Difference"
+            }
+        ):
+            completed.add(frozenset((first, second)))
+    return completed
 
 
 def render_cross_test_agent_md_file(
@@ -29,24 +46,19 @@ def render_cross_test_agent_md_file(
     artifact_root: Path | None = None,
     *,
     pending_test_identifiers: Collection[str] | None = None,
+    changed_relationships: Mapping[str, set[str]] | None = None,
 ) -> Path:
     """Write one review packet for relationships involving pending tests."""
 
     root = Path(repo_root).resolve()
-    review_root = (
-        Path(artifact_root)
-        if artifact_root is not None
-        else _DEFAULT_ARTIFACT_ROOT
-    )
-    if not review_root.is_absolute():
-        review_root = root / review_root
-    artifact_path = review_root / _ARTIFACT_NAME
+    artifact_path = root / (artifact_root or _DEFAULT_ARTIFACT_ROOT) / _ARTIFACT_NAME
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     artifact_path.write_text(
         _render_cross_test_agent_md(
             test_file_paths,
             root,
             pending_test_identifiers=pending_test_identifiers,
+            changed_relationships=changed_relationships,
         ),
         encoding="utf-8",
     )
@@ -59,14 +71,12 @@ def cross_test_agent_md_file_is_stale(
     artifact_root: Path | None = None,
     *,
     pending_test_identifiers: Collection[str] | None = None,
+    changed_relationships: Mapping[str, set[str]] | None = None,
 ) -> bool:
     """Return whether embedded criteria or test docstrings differ from current input."""
 
     root = Path(repo_root).resolve()
-    review_root = Path(artifact_root) if artifact_root is not None else _DEFAULT_ARTIFACT_ROOT
-    if not review_root.is_absolute():
-        review_root = root / review_root
-    artifact_path = review_root / _ARTIFACT_NAME
+    artifact_path = root / (artifact_root or _DEFAULT_ARTIFACT_ROOT) / _ARTIFACT_NAME
     if not artifact_path.exists():
         return True
     current_scope = _relationship_review_input_scope(
@@ -77,6 +87,7 @@ def cross_test_agent_md_file_is_stale(
             test_file_paths,
             root,
             pending_test_identifiers=pending_test_identifiers,
+            changed_relationships=changed_relationships,
         )
     )
     return current_scope != expected_scope
@@ -87,19 +98,18 @@ def _render_cross_test_agent_md(
     repo_root: Path,
     *,
     pending_test_identifiers: Collection[str] | None = None,
+    changed_relationships: Mapping[str, set[str]] | None = None,
 ) -> str:
     scope = _build_cross_test_review_scope(test_file_paths, repo_root)
     test_docstrings = [
-        (
-            f"{test.path.as_posix()}::{test.name}",
-            test.docstring or "<missing test docstring>",
-        )
+        (test.identifier, test.docstring or "<missing test docstring>")
         for relative_path in scope
         for test in extract_tests_from_file(repo_root / relative_path, repo_root)
     ]
     return _render_test_relationship_docstrings_agent_md(
         test_docstrings,
         pending_test_identifiers=pending_test_identifiers,
+        changed_relationships=changed_relationships,
     )
 
 
@@ -107,9 +117,15 @@ def _render_test_relationship_docstrings_agent_md(
     test_docstrings: Sequence[tuple[str, str]],
     *,
     pending_test_identifiers: Collection[str] | None = None,
+    changed_relationships: Mapping[str, set[str]] | None = None,
 ) -> str:
     """Render one test-relationship packet containing identifiers and docstrings."""
 
+    pending = None if pending_test_identifiers is None else set(pending_test_identifiers)
+    changes = changed_relationships or {}
+    if changes and not pending:
+        involved = set(changes).union(*changes.values())
+        test_docstrings = [item for item in test_docstrings if item[0] in involved]
     tests = [
         {
             "identifier": identifier,
@@ -117,21 +133,14 @@ def _render_test_relationship_docstrings_agent_md(
         }
         for identifier, docstring in test_docstrings
     ]
-    pending = (
-        None
-        if pending_test_identifiers is None
-        else set(pending_test_identifiers)
-    )
     test_pairs = [
-        {
-            "first_identifier": first["identifier"],
-            "second_identifier": second["identifier"],
-        }
-        for index, first in enumerate(tests)
-        for second in tests[index + 1 :]
+        {"first_identifier": first, "second_identifier": second}
+        for first, second in combinations((key for key, _ in test_docstrings), 2)
         if pending is None
-        or first["identifier"] in pending
-        or second["identifier"] in pending
+        or first in pending
+        or second in pending
+        or second in changes.get(first, ())
+        or first in changes.get(second, ())
     ]
     return (
         _test_relationship_review_template()
